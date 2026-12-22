@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EnglishMaster — Learn English</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --bg: #f4f7fb;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --success: #16a34a;
+      --warning: #d97706;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 76px; box-shadow: 0 0 20px rgba(0,0,0,0.06); }
+    header { background: var(--primary); color: #fff; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 10; }
+    header h1 { font-size: 1.15rem; }
+    .badge { background: rgba(255,255,255,0.2); padding: 4px 10px; border-radius: 99px; font-size: 0.78rem; font-weight: 600; cursor: pointer; }
+    .container { padding: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .btn { background: var(--primary); color: #fff; border: none; border-radius: 10px; padding: 10px 14px; font-size: 0.92rem; font-weight: 600; cursor: pointer; width: 100%; }
+    .btn:active { background: var(--primary-dark); }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-pro { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+    .days-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
+    .day-pill { padding: 10px 4px; text-align: center; border-radius: 10px; border: 1px solid var(--border); background: #fff; font-size: 0.8rem; font-weight: 600; cursor: pointer; }
+    .day-pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .day-pill.is-locked { background: #f3f4f6; color: #9ca3af; }
+    .item { padding: 10px 0; border-bottom: 1px solid var(--border); }
+    .item:last-child { border-bottom: none; }
+    .en { font-weight: 600; font-size: 0.95rem; }
+    .hi { color: var(--muted); font-size: 0.88rem; margin-top: 2px; }
+    .tab-bar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background: #fff; border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(4, 1fr); }
+    .tab-btn { border: none; background: transparent; padding: 10px 4px; font-size: 0.78rem; color: var(--muted); cursor: pointer; font-weight: 600; }
+    .tab-btn.active { color: var(--primary); }
+    .hidden { display: none !important; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal { background: #fff; width: 100%; max-width: 380px; border-radius: 16px; padding: 18px; }
+    input { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 10px; margin: 6px 0 10px; font-size: 0.95rem; }
+    .quiz-opt { display: block; width: 100%; text-align: left; padding: 10px; margin-top: 8px; border: 1px solid var(--border); border-radius: 10px; background: #fff; cursor: pointer; }
+    .quiz-opt.correct { background: #dcfce7; border-color: var(--success); }
+    .quiz-opt.wrong { background: #fee2e2; border-color: #dc2626; }
+    .status-line { font-size: 0.85rem; color: var(--muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>EnglishMaster</h1>
+  <span class="badge" id="authBadge" onclick="openAuthModal()">Login / PRO</span>
+</header>
+
+<div class="container">
+  <!-- Status & Day Selector -->
+  <div class="card">
+    <div class="row">
+      <div>
+        <strong id="selectedDayTitle">Day 1 (Free)</strong>
+        <div class="status-line" id="planStatus">Days 1–5 Free • Days 6–30 PRO</div>
+      </div>
+      <button class="btn btn-pro" style="width:auto; padding:8px 12px; font-size:0.82rem;" id="unlockBtn" onclick="startRazorpay99TestCheckout()">
+        ₹99 Unlock
+      </button>
+    </div>
+    <div class="days-grid" id="daysGrid"></div>
+  </div>
+
+  <!-- Tab: Sentences -->
+  <section id="tab-sentences" class="card">
+    <h3>Daily Sentences</h3>
+    <div id="sentencesList"></div>
+  </section>
+
+  <!-- Tab: Grammar -->
+  <section id="tab-grammar" class="card hidden">
+    <h3>Grammar & Quiz</h3>
+    <div id="grammarList"></div>
+    <div id="quizBox" style="margin-top:12px;"></div>
+  </section>
+
+  <!-- Tab: Stories -->
+  <section id="tab-stories" class="card hidden">
+    <h3>Short Story</h3>
+    <div id="storiesList"></div>
+  </section>
+
+  <!-- Tab: Vocab -->
+  <section id="tab-vocab" class="card hidden">
+    <h3>SSC Vocabulary</h3>
+    <div id="vocabList"></div>
+  </section>
+</div>
+
+<!-- Bottom Navigation -->
+<nav class="tab-bar">
+  <button class="tab-btn active" onclick="switchTab('sentences', this)">Sentences</button>
+  <button class="tab-btn" onclick="switchTab('grammar', this)">Grammar</button>
+  <button class="tab-btn" onclick="switchTab('stories', this)">Stories</button>
+  <button class="tab-btn" onclick="switchTab('vocab', this)">Vocab</button>
+</nav>
+
+<!-- Auth Modal -->
+<div class="modal-backdrop hidden" id="authModal">
+  <div class="modal">
+    <h3>Firebase Login / Signup</h3>
+    <p class="status-line" id="authUserLine">लॉगिन नहीं है</p>
+    <input type="email" id="emailInput" placeholder="Email" />
+    <input type="password" id="passwordInput" placeholder="Password (6+ chars)" />
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <button class="btn" onclick="loginUser()">Login</button>
+      <button class="btn btn-outline" onclick="signupUser()">Signup</button>
+    </div>
+    <button class="btn btn-outline" style="margin-top:8px;" onclick="logoutUser()">Logout</button>
+    <button class="btn" style="margin-top:8px; background:#6b7280;" onclick="closeAuthModal()">Close</button>
+  </div>
+</div>
+
+<!-- Razorpay SDK -->
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import {
+    getAuth,
+    onAuthStateChanged,
+    signInWithEmailAndPassword,
+    createUserWithEmailAndPassword,
+    signOut
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  import {
+    getFirestore,
+    doc,
+    getDoc,
+    setDoc,
+    serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+  // 1) अपने Firebase प्रोजेक्ट का config यहाँ डालें
+  const firebaseConfig = {
+    apiKey: "YOUR_FIREBASE_API_KEY",
+    authDomain: "YOUR_PROJECT.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    storageBucket: "YOUR_PROJECT.appspot.com",
+    messagingSenderId: "YOUR_SENDER_ID",
+    appId: "YOUR_APP_ID"
+  };
+
+  // 2) Razorpay Test Key ID (Live से पहले बदलें)
+  const RAZORPAY_TEST_KEY = "rzp_test_YOUR_KEY_ID";
+  const PRO_AMOUNT_PAISE = 9900; // ₹99
+
+  const app = initializeApp(firebaseConfig);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
+
+  let currentUser = null;
+  let isProUser = false;
+  let selectedDay = 1;
+
+  // सैंपल डेटा (यहाँ आप अपनी JSON फ़ाइलें इम्पोर्ट कर सकते हैं)
+  const sampleContent = {
+    sentences: [
+      { en: "I am ready to learn English.", hi: "मैं अंग्रेज़ी सीखने के लिए तैयार हूँ।" },
+      { en: "Practice makes you confident.", hi: "अभ्यास आपको आत्मविश्वासी बनाता है।" },
+      { en: "Could you repeat that slowly?", hi: "क्या आप इसे धीरे से दोहरा सकते हैं?" }
+    ],
+    grammar: [
+      { title: "Present Simple (Affirmative)", desc: "Subject + V1(s/es) + Object — जैसे: She reads daily." },
+      { title: "Present Simple (Negative)", desc: "Subject + do/does not + V1 — जैसे: He does not smoke." }
+    ],
+    quiz: {
+      q: "Choose the correct sentence:",
+      opts: ["She go to school.", "She goes to school.", "She going school."],
+      ans: 1
+    },
+    story: {
+      title: "The Clever Crow",
+      en: "A thirsty crow found a pitcher with little water. He dropped pebbles into it until the water rose.",
+      hi: "एक प्यासे कौवे को थोड़ा पानी वाला घड़ा मिला। उसने उसमें कंकड़ डाले जब तक पानी ऊपर नहीं आ गया।"
+    },
+    vocab: [
+      { word: "Diligent (Adj.)", hi: "मेहनती / परिश्रमी" },
+      { word: "Candid (Adj.)", hi: "स्पष्टवादी / ईमानदार" },
+      { word: "Resilient (Adj.)", hi: "कठिन समय में फिर से संभलने वाला" }
+    ]
+  };
+
+  function renderDays() {
+    const grid = document.getElementById("daysGrid");
+    grid.innerHTML = "";
+    for (let d = 1; d <= 30; d++) {
+      const locked = d > 5 && !isProUser;
+      const btn = document.createElement("button");
+      btn.className = `day-pill ${d === selectedDay ? "active" : ""} ${locked ? "is-locked" : ""}`;
+      btn.setAttribute("data-day", String(d));
+      btn.textContent = locked ? `🔒 D${d}` : `D${d}`;
+      btn.onclick = () => {
+        if (locked) {
+          alert("Days 6–30 PRO हैं। ₹99 में अनलॉक करें!");
+          return;
+        }
+        selectedDay = d;
+        document.getElementById("selectedDayTitle").textContent = `Day ${d} ${d <= 5 ? "(Free)" : "(PRO)"}`;
+        renderDays();
+      };
+      grid.appendChild(btn);
+    }
+  }
+
+  function renderContent() {
+    document.getElementById("sentencesList").innerHTML = sampleContent.sentences
+      .map(s => `<div class="item"><div class="en">${s.en}</div><div class="hi">${s.hi}</div></div>`)
+      .join("");
+
+    document.getElementById("grammarList").innerHTML = sampleContent.grammar
+      .map(g => `<div class="item"><div class="en">${g.title}</div><div class="hi">${g.desc}</div></div>`)
+      .join("");
+
+    const q = sampleContent.quiz;
+    document.getElementById("quizBox").innerHTML = `
+      <strong>Quick Quiz:</strong>
+      <div class="hi" style="margin-top:4px;">${q.q}</div>
+      ${q.opts.map((opt, i) => `<button class="quiz-opt" onclick="checkQuiz(this, ${i === q.ans})">${opt}</button>`).join("")}
+    `;
+
+    document.getElementById("storiesList").innerHTML = `
+      <div class="item">
+        <div class="en">${sampleContent.story.title}</div>
+        <p style="margin-top:6px; font-size:0.92rem;">${sampleContent.story.en}</p>
+        <p class="hi" style="margin-top:6px;">${sampleContent.story.hi}</p>
+      </div>
+    `;
+
+    document.getElementById("vocabList").innerHTML = sampleContent.vocab
+      .map(v => `<div class="item"><div class="en">${v.word}</div><div class="hi">${v.hi}</div></div>`)
+      .join("");
+  }
+
+  window.checkQuiz = (el, isCorrect) => {
+    document.querySelectorAll(".quiz-opt").forEach(b => b.classList.remove("correct", "wrong"));
+    el.classList.add(isCorrect ? "correct" : "wrong");
+  };
+
+  window.switchTab = (name, btn) => {
+    ["sentences", "grammar", "stories", "vocab"].forEach(t => {
+      document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== name);
+    });
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    btn.classList.add("active");
+  };
+
+  window.openAuthModal = () => document.getElementById("authModal").classList.remove("hidden");
+  window.closeAuthModal = () => document.getElementById("authModal").classList.add("hidden");
+
+  window.loginUser = async () => {
+    const email = document.getElementById("emailInput").value.trim();
+    const pass = document.getElementById("passwordInput").value;
+    try {
+      await signInWithEmailAndPassword(auth, email, pass);
+      closeAuthModal();
+    } catch (e) {
+      alert("Login error: " + e.message);
+    }
+  };
+
+  window.signupUser = async () => {
+    const email = document.getElementById("emailInput").value.trim();
+    const pass = document.getElementById("passwordInput").value;
+    try {
+      await createUserWithEmailAndPassword(auth, email, pass);
+      closeAuthModal();
+    } catch (e) {
+      alert("Signup error: " + e.message);
+    }
+  };
+
+  window.logoutUser = async () => {
+    await signOut(auth);
+    closeAuthModal();
+  };
+
+  async function syncUserProStatus(user) {
+    const authBadge = document.getElementById("authBadge");
+    const authUserLine = document.getElementById("authUserLine");
+    const planStatus = document.getElementById("planStatus");
+    const unlockBtn = document.getElementById("unlockBtn");
+
+    if (!user) {
+      isProUser = false;
+      authBadge.textContent = "Login / PRO";
+      authUserLine.textContent = "लॉगिन नहीं है";
+      planStatus.textContent = "Days 1–5 Free • Days 6–30 PRO";
+      unlockBtn.classList.remove("hidden");
+      renderDays();
+      return;
+    }
+
+    authUserLine.textContent = "Logged in: " + user.email;
+    try {
+      const snap = await getDoc(doc(db, "users", user.uid));
+      isProUser = Boolean(snap.exists() && snap.data().isPro === true);
+    } catch {
+      isProUser = false;
+    }
+
+    authBadge.textContent = isProUser ? "PRO Active" : "Free User";
+    planStatus.textContent = isProUser ? "सभी Days 1–30 अनलॉक हैं" : "Days 1–5 Free • Days 6–30 PRO";
+    unlockBtn.classList.toggle("hidden", isProUser);
+    renderDays();
+  }
+
+  onAuthStateChanged(auth, async (user) => {
+    currentUser = user;
+    await syncUserProStatus(user);
+  });
+
+  window.startRazorpay99TestCheckout = async function () {
+    if (!currentUser) {
+      openAuthModal();
+      return;
+    }
+    if (typeof window.Razorpay !== "function") {
+      alert("Razorpay SDK लोड नहीं हुआ। इंटरनेट जांचें।");
+      return;
+    }
+
+    const rzp = new window.Razorpay({
+      key: RAZORPAY_TEST_KEY,
+      amount: PRO_AMOUNT_PAISE,
+      currency: "INR",
+      name: "EnglishMaster",
+      description: "PRO Unlock (Days 6–30)",
+      prefill: { email: currentUser.email || "" },
+      theme: { color: "#2563eb" },
+      handler: async function (response) {
+        await setDoc(
+          doc(db, "users", currentUser.uid),
+          {
+            email: currentUser.email || "",
+            isPro: true,
+            plan: "pro_99",
+            amountInr: 99,
+            razorpayPaymentId: response.razorpay_payment_id,
+            paymentMode: "test",
+            unlockedAt: serverTimestamp()
+          },
+          { merge: true }
+        );
+        await syncUserProStatus(currentUser);
+        alert("₹99 Test Payment सफल! Days 6–30 अनलॉक हो गए।");
+      }
+    });
+    rzp.open();
+  };
+
+  renderDays();
+  renderContent();
+</script>
+</body>
+</html>
